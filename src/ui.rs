@@ -13,6 +13,19 @@ use unicode_width::UnicodeWidthChar;
 
 pub type PreviewFn<'a> = dyn Fn(&str) -> Option<String> + 'a;
 
+/// An arrow key pressed in a prompt that steps its value instead of moving
+/// the selection or the cursor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arrow {
+    Up,
+    Down,
+    Left,
+    Right,
+}
+
+/// The input after stepping it with an arrow key, or `None` to leave it as is.
+pub type StepFn<'a> = dyn Fn(&str, Arrow) -> Option<String> + 'a;
+
 pub struct Spec<'a> {
     pub label: String,
     pub default: Option<String>,
@@ -26,6 +39,9 @@ pub struct Spec<'a> {
     pub preview: Option<&'a PreviewFn<'a>>,
     /// Whether Ctrl-T can take the preview with this prompt's posting's amount changed.
     pub amend: bool,
+    /// Steps the input with the arrow keys (e.g. a date by a day or a month).
+    /// When set, ↑ ↓ ← → call this instead of moving the selection or cursor.
+    pub step: Option<&'a StepFn<'a>>,
     pub hint: Option<String>,
     pub error: Option<String>,
 }
@@ -40,6 +56,7 @@ impl<'a> Spec<'a> {
             boost: None,
             preview: None,
             amend: false,
+            step: None,
             hint: None,
             error: None,
         }
@@ -300,6 +317,23 @@ impl<'s, 'a> Editor<'s, 'a> {
                     None => return Outcome::MOVED,
                 }
                 Outcome::EDITED
+            }
+            KeyCode::Up | KeyCode::Down | KeyCode::Left | KeyCode::Right
+                if let Some(step) = self.spec.step =>
+            {
+                let arrow = match k.code {
+                    KeyCode::Up => Arrow::Up,
+                    KeyCode::Down => Arrow::Down,
+                    KeyCode::Left => Arrow::Left,
+                    _ => Arrow::Right,
+                };
+                match step(&self.text(), arrow) {
+                    Some(t) => {
+                        self.set_input(&t);
+                        Outcome::EDITED
+                    }
+                    None => Outcome::MOVED,
+                }
             }
             KeyCode::Down => {
                 self.select(1);
@@ -665,5 +699,65 @@ impl Ui for TermUi {
             queue!(self.out, MoveToColumn(0), Print(line), Print("\r\n"))?;
         }
         self.out.flush()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn editor<'s, 'a>(
+        spec: &'s Spec<'a>,
+        searcher: &'s mut Searcher,
+        text: &str,
+    ) -> Editor<'s, 'a> {
+        let mut ed = Editor {
+            spec,
+            input: Vec::new(),
+            cursor: 0,
+            searcher,
+            selected: None,
+            scroll: 0,
+        };
+        ed.set_input(text);
+        ed
+    }
+
+    #[test]
+    fn arrows_step_the_input_when_the_prompt_has_a_step() {
+        let step = |text: &str, arrow: Arrow| Some(format!("{text}{arrow:?}"));
+        let mut spec = Spec::new("Date");
+        spec.step = Some(&step);
+        let mut searcher = Searcher::new();
+        let mut ed = editor(&spec, &mut searcher, "");
+        for code in [KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right] {
+            ed.key(KeyEvent::from(code));
+        }
+        assert_eq!(ed.text(), "UpDownLeftRight");
+        assert_eq!(ed.cursor, ed.input.len());
+    }
+
+    #[test]
+    fn a_failed_step_leaves_the_input_alone() {
+        let step = |_: &str, _: Arrow| None;
+        let mut spec = Spec::new("Date");
+        spec.step = Some(&step);
+        let mut searcher = Searcher::new();
+        let mut ed = editor(&spec, &mut searcher, "huh");
+        ed.key(KeyEvent::from(KeyCode::Up));
+        assert_eq!(ed.text(), "huh");
+    }
+
+    #[test]
+    fn arrows_move_the_cursor_without_a_step() {
+        let spec = Spec::new("Account");
+        let mut searcher = Searcher::new();
+        let mut ed = editor(&spec, &mut searcher, "abc");
+        ed.key(KeyEvent::from(KeyCode::Left));
+        ed.key(KeyEvent::from(KeyCode::Left));
+        assert_eq!(ed.cursor, 1);
+        ed.key(KeyEvent::from(KeyCode::Right));
+        assert_eq!(ed.cursor, 2);
+        assert_eq!(ed.text(), "abc");
     }
 }

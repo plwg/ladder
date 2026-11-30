@@ -50,6 +50,8 @@ so it can be scripted.
 | --- | --- |
 | type | fuzzy-filter; space-separated terms all must match (fzf syntax: `^prefix`, `suffix$`, `'exact`, `!not`) |
 | ↑ / ↓, Ctrl-P / Ctrl-N | move the selection (↑ past the top selects your typed text) |
+| ↑ / ↓ at the date prompt | next / previous day (from the typed date, or the default) |
+| → / ← at the date prompt | next / previous month (Ctrl-F / Ctrl-B still move the cursor) |
 | Tab | copy the selected match into the prompt for editing |
 | Enter | accept the selection, else your typed text, else the `[default]` |
 | Alt-Enter | accept exactly what you typed (use this for a new description) |

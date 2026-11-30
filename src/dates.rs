@@ -50,6 +50,14 @@ pub fn parse_smart_date(input: &str, today: Date, default: Date) -> Option<Date>
     relative_span(&s, today)
 }
 
+/// The date `input` means, moved by `days` or `months`. Moving by months
+/// clamps to the month's last day (Jan 31 plus a month is Feb 28).
+pub fn step_date(input: &str, today: Date, default: Date, days: i64, months: i64) -> Option<Date> {
+    let date = parse_smart_date(input, today, default)?;
+    let span = Span::new().try_days(days).ok()?.try_months(months).ok()?;
+    date.checked_add(span).ok()
+}
+
 /// `fri` (the latest Friday, today included), `last fri` (before today) or
 /// `next fri` (after today).
 fn weekday_date(s: &str, today: Date) -> Option<Date> {
@@ -164,5 +172,22 @@ mod tests {
         assert_eq!(d("1y ago").as_deref(), Some("2025-01-31"));
         assert_eq!(d("1h"), None);
         assert_eq!(d("1d 2h"), None);
+    }
+
+    #[test]
+    fn stepping() {
+        let today = date(2026, 10, 19);
+        let def = date(2026, 1, 31);
+        let d = |s, days, months| step_date(s, today, def, days, months).map(|d| d.to_string());
+        // Empty input steps from the default.
+        assert_eq!(d("", 1, 0).as_deref(), Some("2026-02-01"));
+        assert_eq!(d("", -1, 0).as_deref(), Some("2026-01-30"));
+        assert_eq!(d("", 0, 1).as_deref(), Some("2026-02-28"));
+        assert_eq!(d("", 0, -1).as_deref(), Some("2025-12-31"));
+        // Typed dates in any form step from what they mean.
+        assert_eq!(d("today", 1, 0).as_deref(), Some("2026-10-20"));
+        assert_eq!(d("2026-12-31", 1, 0).as_deref(), Some("2027-01-01"));
+        assert_eq!(d("y", 0, -1).as_deref(), Some("2026-09-18"));
+        assert_eq!(d("nonsense", 1, 0), None);
     }
 }
