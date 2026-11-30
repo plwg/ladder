@@ -12,8 +12,17 @@ your past descriptions and accounts on every keystroke.
 
 ## Install
 
+Stable, from a tagged release (see the
+[releases page](https://github.com/plwg/ladder/releases) for the newest tag):
+
 ```sh
-cargo install --git https://github.com/plwg/ladder
+cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.6
+```
+
+Latest, from the tip of `master`, including unreleased changes:
+
+```sh
+cargo install --locked --git https://github.com/plwg/ladder
 ```
 
 Or from a local checkout:
@@ -163,6 +172,22 @@ and how many the account context and borrowed templates save:
 ```sh
 cargo run --release --example replay -- my.journal 50
 ```
+
+## Releasing
+
+Pull requests merge into `master` without a version bump. To cut a release:
+
+1. Bump `version` in `Cargo.toml`, run `cargo check` to update `Cargo.lock`,
+   and merge that change into `master`.
+2. Tag the merge commit and push the tag:
+
+   ```sh
+   git tag v0.1.7
+   git push origin v0.1.7
+   ```
+
+Pushing a `v*` tag runs the release workflow. It checks that the tag matches
+the `Cargo.toml` version, then creates a GitHub release with generated notes.
 
 ## Limitations
 

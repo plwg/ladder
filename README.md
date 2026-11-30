@@ -35,8 +35,18 @@ accounts, so most transactions take only a few keystrokes.
 
 ## Install
 
+**Stable**: install a tagged release. Pick the newest tag from the
+[releases page](https://github.com/plwg/ladder/releases):
+
 ```sh
-cargo install --git https://github.com/plwg/ladder
+cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.6
+```
+
+**Latest**: install the tip of `master`. It has every merged change, including
+ones that haven't been released yet:
+
+```sh
+cargo install --locked --git https://github.com/plwg/ladder
 ```
 
 Or, from a clone of this repository:
