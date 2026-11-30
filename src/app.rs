@@ -2,11 +2,11 @@
 
 use crate::amount::{Amount, Mixed, PostingAmount, Styles, parse_posting_amount};
 use crate::case::Case;
-use crate::dates::parse_smart_date;
+use crate::dates::{parse_smart_date, step_date};
 use crate::fuzzy::{Boost, Index, Weights};
 use crate::journal::{Journal, TemplatePosting, Usage, strip_wrap};
 use crate::status::Status;
-use crate::ui::{Answer, Spec, Ui};
+use crate::ui::{Answer, Arrow, Spec, Ui};
 use jiff::civil::Date;
 use rustc_hash::FxHashMap;
 use std::collections::VecDeque;
@@ -659,8 +659,19 @@ impl<U: Ui> App<U> {
 
     fn ask_date(&mut self) -> io::Result<Answer> {
         let default = self.last_date.unwrap_or(self.today);
+        let today = self.today;
+        let step = |text: &str, arrow: Arrow| {
+            let (days, months) = match arrow {
+                Arrow::Up => (1, 0),
+                Arrow::Down => (-1, 0),
+                Arrow::Right => (0, 1),
+                Arrow::Left => (0, -1),
+            };
+            step_date(text, today, default, days, months).map(|d| d.to_string())
+        };
         let mut spec = Spec::new("Date");
         spec.default = Some(default.to_string());
+        spec.step = Some(&step);
         let answer = self.p.ask(spec)?;
         if let Answer::Text(t) = &answer {
             match parse_smart_date(t, self.today, default) {
