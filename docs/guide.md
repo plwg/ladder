@@ -16,7 +16,7 @@ Stable, from a tagged release (see the
 [releases page](https://github.com/plwg/ladder/releases) for the newest tag):
 
 ```sh
-cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.6
+cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.7
 ```
 
 Latest, from the tip of `master`, including unreleased changes:
