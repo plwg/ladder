@@ -40,7 +40,7 @@ accounts, so most transactions take only a few keystrokes.
 [releases page](https://github.com/plwg/ladder/releases):
 
 ```sh
-cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.7
+cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.8
 ```
 
 **Latest**: install the tip of `master`. It has every merged change, including
