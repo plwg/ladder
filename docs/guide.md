@@ -16,7 +16,7 @@ Stable, from a tagged release (see the
 [releases page](https://github.com/plwg/ladder/releases) for the newest tag):
 
 ```sh
-cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.7
+cargo install --locked --git https://github.com/plwg/ladder --tag v0.1.8
 ```
 
 Latest, from the tip of `master`, including unreleased changes:
@@ -184,8 +184,8 @@ Pull requests merge into `master` without a version bump. To cut a release:
 2. Tag the merge commit and push the tag:
 
    ```sh
-   git tag v0.1.7
-   git push origin v0.1.7
+   git tag v0.1.8
+   git push origin v0.1.8
    ```
 
 Pushing a `v*` tag runs the release workflow. It checks that the tag matches
